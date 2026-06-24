@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("user")
+  createdAt    DateTime @default(now())
+
+  // Perfil / antropometria
+  sex            String? // "M" | "F"
+  age            Int?
+  heightCm       Float?
+  currentWeight  Float?
+  goalWeight     Float?
+  activityLevel  String  @default("moderate") // sedentary | light | moderate | active | athlete
+  goal           String  @default("maintain") // lose | maintain | gain
+
+  // Metas (calculadas, mas editáveis manualmente)
+  targetCalories Int?
+  proteinPct     Int     @default(30)
+  carbPct        Int     @default(40)
+  fatPct         Int     @default(30)
+  waterGoalMl    Int     @default(2500)
+
+  foods       Food[]
+  diary       DiaryEntry[]
+  weightLogs  WeightLog[]
+  waterLogs   WaterLog[]
+}
+
+model Food {
+  id        String   @id @default(cuid())
+  name      String
+  brand     String?
+  category  String   @default("Outros")
+
+  // Valores nutricionais por 100 g (ou 100 ml)
+  kcal      Float
+  protein   Float    @default(0)
+  carb      Float    @default(0)
+  fat       Float    @default(0)
+  fiber     Float    @default(0)
+
+  // Porção de referência (ex.: "1 fatia", 30 g)
+  servingLabel String?
+  servingGrams Float?
+
+  isPublic  Boolean  @default(true) // alimentos do banco padrão
+  createdAt DateTime @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  entries DiaryEntry[]
+
+  @@index([name])
+}
+
+model DiaryEntry {
+  id      String   @id @default(cuid())
+  date    String // "YYYY-MM-DD" (dia local)
+  meal    String // breakfast | lunch | dinner | snack
+  grams   Float
+
+  // Snapshot dos macros no momento do registro (resistente a edição/exclusão do alimento)
+  kcal    Float
+  protein Float
+  carb    Float
+  fat     Float
+
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  foodId String?
+  food   Food?   @relation(fields: [foodId], references: [id], onDelete: SetNull)
+  foodName String // nome no momento do registro
+
+  @@index([userId, date])
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  date      String // "YYYY-MM-DD"
+  weight    Float
+  note      String?
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model WaterLog {
+  id        String   @id @default(cuid())
+  date      String // "YYYY-MM-DD"
+  amountMl  Int
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}

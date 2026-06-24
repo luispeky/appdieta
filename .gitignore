@@ -1,0 +1,28 @@
+# Dependências
+**/node_modules
+
+# Builds
+**/.next
+**/dist
+**/build
+**/web-build
+
+# Expo
+**/.expo
+**/.expo-shared
+
+# Banco de dados local (web)
+**/*.db
+**/*.db-journal
+
+# Variáveis de ambiente
+**/.env
+**/.env*.local
+
+# Logs / SO
+*.log
+.DS_Store
+
+# Artefatos locais
+**/qr.png
+**/genqr.js
